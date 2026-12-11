@@ -1,0 +1,149 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Contratto condiviso dell'interazione (classe base astratta).
+/// Il sensore conosce SOLO questa classe: per aggiungere un nuovo oggetto
+/// interagibile basta creare una sottoclasse e implementare Interact(),
+/// senza toccare InteractionSensor.
+/// Si occupa anche del segnale visivo (glow) quando l'oggetto è puntato.
+/// </summary>
+public abstract class Interactable : MonoBehaviour
+{
+    [Header("Prompt")]
+    [SerializeField] private string prompt = "Interagisci";
+
+    [Header("Segnale (glow)")]
+    [SerializeField] private Color highlightColor = new Color(1f, 0.72f, 0.3f);
+    [Tooltip("Intensità del glow quando il giocatore punta l'oggetto.")]
+    [SerializeField, Range(0f, 3f)] private float highlightIntensity = 0.5f;
+
+    // Nomi della proprietà di emissione: URP Lit, glTFast, HDRP-like.
+    private static readonly string[] EmissionProps = { "_EmissionColor", "emissiveFactor", "_EmissiveColor" };
+
+    private Renderer[] renderers;
+    private Material[] materials;
+    private readonly List<(Material mat, string prop, Color original, bool keyword)> saved = new();
+
+    /// <summary>True mentre il sensore sta puntando questo oggetto.</summary>
+    protected bool IsHighlighted { get; private set; }
+
+    private bool glowApplied;
+    private int glowSuspended;
+
+    /// <summary>
+    /// Oggetto che il giocatore ha in mano in questo momento (null se nessuno).
+    /// Finché c'è qualcosa in mano il sensore non invoca altre interazioni:
+    /// l'oggetto in mano gestisce da solo i propri comandi.
+    /// </summary>
+    public static Interactable Holding
+    {
+        get => holding;
+        protected set { holding = value; holdChangedFrame = Time.frameCount; }
+    }
+    private static Interactable holding;
+    private static int holdChangedFrame = -1;
+
+    /// <summary>True nel frame in cui qualcosa è stato preso o lasciato: quel clic è già "usato".</summary>
+    public static bool HoldChangedThisFrame => holdChangedFrame == Time.frameCount;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { holding = null; holdChangedFrame = -1; }   // utile se il Domain Reload è disattivato
+
+    /// <summary>Testo mostrato a schermo quando l'oggetto è puntato.</summary>
+    public virtual string Prompt => prompt;
+
+    /// <summary>False mentre l'oggetto sta già reagendo (es. animazione in corso).</summary>
+    public virtual bool CanInteract => true;
+
+    /// <summary>Reazione specifica di ogni oggetto.</summary>
+    public abstract void Interact();
+
+    protected virtual void Awake()
+    {
+        renderers = GetComponentsInChildren<Renderer>();
+        EnsureCollider();
+    }
+
+    /// <summary>Glow: l'oggetto è puntato. Chiamato dal sensore.</summary>
+    public void SetHighlighted(bool on)
+    {
+        if (on == IsHighlighted) return;
+        IsHighlighted = on;
+        RefreshGlow();
+    }
+
+    /// <summary>
+    /// Da usare nelle sottoclassi che cambiano l'emissione dei propri materiali
+    /// (es. una lampada): SuspendGlow() prima della modifica, ResumeGlow() dopo.
+    /// </summary>
+    protected void SuspendGlow() { glowSuspended++; RefreshGlow(); }
+    protected void ResumeGlow() { glowSuspended = Mathf.Max(0, glowSuspended - 1); RefreshGlow(); }
+
+    private void RefreshGlow()
+    {
+        float intensity = glowSuspended > 0 ? 0f
+                        : IsHighlighted ? highlightIntensity : 0f;
+
+        // Torna sempre allo stato originale, poi applica il livello richiesto.
+        if (glowApplied)
+        {
+            foreach (var e in saved)
+            {
+                e.mat.SetColor(e.prop, e.original);
+                if (!e.keyword) e.mat.DisableKeyword("_EMISSION");
+            }
+            saved.Clear();
+            glowApplied = false;
+        }
+        if (intensity <= 0f) return;
+
+        if (materials == null)
+        {
+            // .materials crea istanze per questo oggetto: gli altri oggetti con lo stesso materiale non si illuminano.
+            var list = new List<Material>();
+            foreach (var r in renderers) list.AddRange(r.materials);
+            materials = list.ToArray();
+        }
+
+        foreach (var m in materials)
+        {
+            foreach (var p in EmissionProps)
+            {
+                if (!m.HasProperty(p)) continue;
+                Color original = m.GetColor(p);
+                saved.Add((m, p, original, m.IsKeywordEnabled("_EMISSION")));
+                m.EnableKeyword("_EMISSION");
+                m.SetColor(p, original + highlightColor * intensity);
+                break;
+            }
+        }
+        glowApplied = true;
+    }
+
+    /// <summary>Bounds di tutti i renderer figli, in coordinate mondo.</summary>
+    protected Bounds GetWorldBounds()
+    {
+        if (renderers == null || renderers.Length == 0)
+            return new Bounds(transform.position, Vector3.zero);
+
+        Bounds b = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+        return b;
+    }
+
+    // I modelli importati (GLB/DAE) spesso non hanno collider: senza, il raycast non li vede.
+    private void EnsureCollider()
+    {
+        if (GetComponentInChildren<Collider>() != null || renderers.Length == 0) return;
+
+        Bounds world = GetWorldBounds();
+        var box = gameObject.AddComponent<BoxCollider>();
+        box.center = transform.InverseTransformPoint(world.center);
+        Vector3 s = transform.lossyScale;
+        box.size = new Vector3(
+            world.size.x / Mathf.Max(Mathf.Abs(s.x), 1e-4f),
+            world.size.y / Mathf.Max(Mathf.Abs(s.y), 1e-4f),
+            world.size.z / Mathf.Max(Mathf.Abs(s.z), 1e-4f));
+    }
+}
