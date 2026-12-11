@@ -27,3 +27,22 @@ Licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/lic
 | Generic Modern Chair | [¡Jacques](https://sketchfab.com/iJacques) | [Sketchfab](https://sketchfab.com/3d-models/generic-modern-chair-a3de0188b33d4994ab278c1a7e1a38e9) | `generic_modern_chair.glb` |
 | Industrial Diamond Pendant Light | [Blizzy](https://sketchfab.com/jeffbas) | [Sketchfab](https://sketchfab.com/3d-models/industrial-diamond-pendant-light-f011347c01e647f4acfa1bf42e44716d) | `industrial_diamond_pendant_light.glb` |
 | wall lamp | [Black Snow](https://sketchfab.com/BlackSnow02) | [Sketchfab](https://sketchfab.com/3d-models/wall-lamp-e1d7c30cf46f4ac69f4b868f0b1b5561) | `wall_lamp.glb` |
+
+## Assignment 3: Interaction
+
+Scene: `Assets/Scenes/A3-Interaction.unity`.
+
+Scripts:
+- `InteractionSensor`: raycast from the centre of the camera; highlights the `Interactable` you look at and calls `Interact()` on click.
+- `Interactable`: shared base class of every interactable object; adds the glow and the prompt on the object you look at.
+- `BottlePour`: pick up the bottle, tilt it to pour a coloured stream into a glass, put it back on the shelf.
+- `DrinkGlass`: the glass fills with the poured colour; it can be picked up, put down and drunk.
+- `DragFurniture`: chairs, stools and tables (rigidbodies) can be dragged and rotated.
+- `PlayerPush`: the player pushes furniture by walking into it.
+- `LiquidVisuals`: helper for the liquid and see-through glass materials.
+
+Controls:
+- WASD / mouse: move / look
+- Left click or E: pick up, put down, interact
+- Right click or Q: pour (bottle) / drink (glass)
+- Hold left click: drag furniture; mouse wheel or Q / R: rotate it
