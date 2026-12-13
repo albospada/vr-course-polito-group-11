@@ -11,12 +11,12 @@ using UnityEngine;
 public abstract class Interactable : MonoBehaviour
 {
     [Header("Prompt")]
-    [SerializeField] private string prompt = "Interagisci";
+    [SerializeField] private string prompt = "Interact";
 
     [Header("Segnale (glow)")]
     [SerializeField] private Color highlightColor = new Color(1f, 0.72f, 0.3f);
     [Tooltip("Intensità del glow quando il giocatore punta l'oggetto.")]
-    [SerializeField, Range(0f, 3f)] private float highlightIntensity = 0.5f;
+    [SerializeField, Range(0f, 3f)] private float highlightIntensity = 0.2f;
 
     // Nomi della proprietà di emissione: URP Lit, glTFast, HDRP-like.
     private static readonly string[] EmissionProps = { "_EmissionColor", "emissiveFactor", "_EmissiveColor" };
@@ -137,13 +137,28 @@ public abstract class Interactable : MonoBehaviour
     {
         if (GetComponentInChildren<Collider>() != null || renderers.Length == 0) return;
 
-        Bounds world = GetWorldBounds();
+        // Box nelle coordinate locali dell'oggetto, dagli angoli delle mesh: funziona anche
+        // se l'oggetto è ruotato (es. GLB con rotazione -90 su X).
+        bool any = false;
+        Vector3 min = Vector3.zero, max = Vector3.zero;
+        foreach (var r in renderers)
+        {
+            var mf = r.GetComponent<MeshFilter>();
+            Bounds mb;
+            Transform t;
+            if (mf != null && mf.sharedMesh != null) { mb = mf.sharedMesh.bounds; t = r.transform; }
+            else { mb = r.bounds; t = null; }
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 c = mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                if (t != null) c = t.TransformPoint(c);
+                c = transform.InverseTransformPoint(c);
+                if (!any) { min = max = c; any = true; }
+                else { min = Vector3.Min(min, c); max = Vector3.Max(max, c); }
+            }
+        }
         var box = gameObject.AddComponent<BoxCollider>();
-        box.center = transform.InverseTransformPoint(world.center);
-        Vector3 s = transform.lossyScale;
-        box.size = new Vector3(
-            world.size.x / Mathf.Max(Mathf.Abs(s.x), 1e-4f),
-            world.size.y / Mathf.Max(Mathf.Abs(s.y), 1e-4f),
-            world.size.z / Mathf.Max(Mathf.Abs(s.z), 1e-4f));
+        box.center = (min + max) * 0.5f;
+        box.size = max - min;
     }
 }

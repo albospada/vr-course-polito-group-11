@@ -16,7 +16,7 @@ public class LampToggle : Interactable
 
     private bool isOn;
 
-    public override string Prompt => isOn ? "Spegni" : "Accendi";
+    public override string Prompt => isOn ? "Turn off" : "Turn on";
 
     protected override void Awake()
     {

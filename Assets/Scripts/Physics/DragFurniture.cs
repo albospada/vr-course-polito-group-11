@@ -35,7 +35,7 @@ public class DragFurniture : Interactable
     private float pendingYaw;
 
     public override bool CanInteract => Holding == null;
-    public override string Prompt => "Tieni premuto per trascinare";
+    public override string Prompt => "Hold to drag";
 
     protected override void Awake()
     {
@@ -129,7 +129,7 @@ public class DragFurniture : Interactable
         var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = 16, fontStyle = FontStyle.Bold };
         style.normal.textColor = Color.white;
         GUI.Label(new Rect(0, Screen.height - 60, Screen.width, 30),
-                  "Rilascia il clic per lasciarlo     [Rotella / Q - R] Ruota", style);
+                  "Release the click to let go     [Mouse wheel / Q - R] Rotate", style);
     }
 
     private void OnDisable()

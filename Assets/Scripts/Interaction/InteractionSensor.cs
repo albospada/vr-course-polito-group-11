@@ -93,6 +93,6 @@ public class InteractionSensor : MonoBehaviour
             fontStyle = FontStyle.Bold
         };
         style.normal.textColor = Color.white;
-        GUI.Label(new Rect(cx - 200, cy + 18, 400, 30), "[Clic sinistro]  " + current.Prompt, style);
+        GUI.Label(new Rect(cx - 200, cy + 18, 400, 30), "[Left click / E]  " + current.Prompt, style);
     }
 }

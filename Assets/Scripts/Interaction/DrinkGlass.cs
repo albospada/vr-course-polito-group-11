@@ -23,6 +23,11 @@ public class DrinkGlass : Interactable
     [Tooltip("Mentre si beve il bicchiere si avvicina alla bocca: posizione rispetto alla camera.")]
     [SerializeField] private Vector3 drinkOffset = new Vector3(0f, -0.12f, 0.28f);
 
+    [Header("Ghiaccio")]
+    [SerializeField] private int maxIce = 4;
+    [Tooltip("Di quanto sale il livello per ogni cubetto (frazione del bicchiere).")]
+    [SerializeField, Range(0f, 0.1f)] private float iceDisplacement = 0.04f;
+
     [Header("Resa visiva")]
     [Tooltip("Rende trasparente il vetro del bicchiere, altrimenti il liquido dentro non si vede.")]
     [SerializeField] private bool seeThroughGlass = true;
@@ -64,6 +69,9 @@ public class DrinkGlass : Interactable
     private Rigidbody restOn;
     private Vector3 restLocal;
 
+    private readonly System.Collections.Generic.List<Transform> ice = new();
+    private readonly System.Collections.Generic.List<float> iceYaw = new();
+
     private bool IsHeld => Holding == this;
     private bool HasDrink => fill > 0.01f;
     private Vector3 centerXZ => transform.position + centerOffset;
@@ -89,8 +97,41 @@ public class DrinkGlass : Interactable
     private void OnEnable() => all.Add(this);
 
     public bool IsFull => fill >= 0.99f;
+    public bool CanTakeIce => ice.Count < maxIce;
+    public int IceCount => ice.Count;
+    /// <summary>Diametro interno (mondo): serve alla paletta per dimensionare i cubetti.</summary>
+    public float InnerDiameter => diameter;
+
+    /// <summary>True se il punto è dentro il bicchiere (sotto il bordo, entro il diametro interno).</summary>
+    public bool ContainsPoint(Vector3 p)
+    {
+        Vector3 d = p - centerXZ; d.y = 0f;
+        return d.magnitude < diameter * 0.6f && p.y < RimPoint.y && p.y > bottomY - diameter * 0.2f;
+    }
+
+    /// <summary>Un cubetto è caduto dentro: da qui in poi lo muove il bicchiere.</summary>
+    public void AddIce(Transform cube)
+    {
+        if (!CanTakeIce) { Destroy(cube.gameObject); return; }
+        ice.Add(cube);
+        iceYaw.Add(Random.Range(0f, 90f));
+        wobble = 1f;
+        UpdateLiquid();
+    }
+    private Transform lime;
+    /// <summary>True se sul bordo c'è già uno spicchio di lime.</summary>
+    public bool HasLime => lime != null;
+
+    /// <summary>Uno spicchio di lime messo sul bordo: da qui in poi segue il bicchiere.</summary>
+    public void AddLime(Transform wedge)
+    {
+        if (HasLime) { Destroy(wedge.gameObject); return; }
+        lime = wedge;
+        wedge.SetParent(transform, true);
+    }
+
     public override bool CanInteract => !busy && Holding == null;
-    public override string Prompt => HasDrink ? "Prendi il drink" : "Prendi";
+    public override string Prompt => HasDrink ? "Pick up the drink" : "Pick up";
 
     /// <summary>Punto (mondo) della superficie del liquido: dove arriva il getto.</summary>
     public Vector3 SurfacePoint => new Vector3(centerXZ.x, bottomY + maxHeight * fill, centerXZ.z);
@@ -259,8 +300,8 @@ public class DrinkGlass : Interactable
         var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = 16, fontStyle = FontStyle.Bold };
         style.normal.textColor = Color.white;
         if (busy) return;
-        string text = canPlace ? "[Clic sinistro] Appoggia qui" : "Punta il bancone per appoggiare il bicchiere";
-        if (HasDrink) text += "     [Tasto destro / Q] Bevi";
+        string text = canPlace ? "[Left click / E] Put down here" : "Aim at the counter to put the glass down";
+        if (HasDrink) text += "     [Right click / Q] Drink";
         GUI.Label(new Rect(0, Screen.height - 60, Screen.width, 30), text, style);
     }
 
@@ -281,12 +322,13 @@ public class DrinkGlass : Interactable
 
     private void UpdateLiquid()
     {
+        UpdateIce();
         bool visible = fill > 0.001f;
         liquid.gameObject.SetActive(visible);
         surface.gameObject.SetActive(visible);
         if (!visible) return;
 
-        float h = maxHeight * fill;
+        float h = maxHeight * DisplayFill;
         // Il cilindro di Unity è alto 2 unità e largo 1.
         liquid.SetPositionAndRotation(new Vector3(centerXZ.x, bottomY + h * 0.5f, centerXZ.z), Quaternion.identity);
         liquid.localScale = new Vector3(diameter, h * 0.5f, diameter);
@@ -298,6 +340,29 @@ public class DrinkGlass : Interactable
 
         LiquidVisuals.SetLiquidColor(liquidMat, liquidColor, liquidGlow);
         LiquidVisuals.SetLiquidColor(surfaceMat, Color.Lerp(liquidColor, Color.white, 0.35f), liquidGlow);
+    }
+
+    // Il ghiaccio fa salire un po' il livello (solo se c'è del liquido).
+    private float DisplayFill => fill > 0.001f ? Mathf.Min(1f, fill + ice.Count * iceDisplacement) : 0f;
+
+    /// <summary>Cubetti: galleggiano sulla superficie del drink, oppure stanno sul fondo se è vuoto.</summary>
+    private void UpdateIce()
+    {
+        float liquidTop = bottomY + maxHeight * DisplayFill;
+        for (int i = 0; i < ice.Count; i++)
+        {
+            if (ice[i] == null) continue;
+            float size = ice[i].localScale.x;
+            float angle = (i * 90f + 45f) * Mathf.Deg2Rad;
+            float ring = ice.Count == 1 ? 0f : diameter * 0.2f;
+            float bob = wobble * size * 0.15f * Mathf.Sin(Time.time * 9f + i);
+            float floatY = liquidTop - size * 0.25f + bob;               // un po' sommerso
+            float restY = bottomY + size * 0.5f + (i >= 4 ? size : 0f);   // sul fondo
+            float y = Mathf.Max(fill > 0.001f ? floatY : restY, restY);
+            ice[i].SetPositionAndRotation(
+                new Vector3(centerXZ.x + Mathf.Cos(angle) * ring, y, centerXZ.z + Mathf.Sin(angle) * ring),
+                Quaternion.Euler(8f * Mathf.Sin(i * 1.7f), iceYaw[i], 8f * Mathf.Cos(i * 2.3f)));
+        }
     }
 
     private void Update()
@@ -326,5 +391,6 @@ public class DrinkGlass : Interactable
         drinkAction?.Dispose();
         if (createdLiquid && liquid) Destroy(liquid.gameObject);
         if (surface) Destroy(surface.gameObject);
+        foreach (var c in ice) if (c) Destroy(c.gameObject);
     }
 }

@@ -78,7 +78,7 @@ public class BottlePour : Interactable
     public bool IsEmpty => remaining <= 0.001f;
 
     public override bool CanInteract => Holding == null && !returning;
-    public override string Prompt => IsEmpty ? "Prendi (vuota)" : "Prendi";
+    public override string Prompt => IsEmpty ? "Pick up (empty)" : "Pick up";
 
     protected override void Awake()
     {
@@ -368,11 +368,11 @@ public class BottlePour : Interactable
         if (!IsHeld) return;
         var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = 16, fontStyle = FontStyle.Bold };
         style.normal.textColor = Color.white;
-        string state = IsEmpty ? "  (vuota)" : $"  ({remaining / capacityInGlasses:P0})";
+        string state = IsEmpty ? "  (empty)" : $"  ({remaining / capacityInGlasses:P0})";
         if (noGlassHint)
-            GUI.Label(new Rect(0, Screen.height - 90, Screen.width, 30), "Punta un bicchiere per versarci dentro", style);
+            GUI.Label(new Rect(0, Screen.height - 90, Screen.width, 30), "Aim at a glass to pour into it", style);
         GUI.Label(new Rect(0, Screen.height - 60, Screen.width, 30),
-                  "[Tasto destro / Q] Inclina / tieni premuto per versare     [Clic sinistro] " + (returnToShelf ? "Rimetti a posto" : "Lascia") + state, style);
+                  "[Right click / Q] Tilt / hold to pour     [Left click / E] " + (returnToShelf ? "Put back" : "Drop") + state, style);
     }
 
     private void OnDisable()
