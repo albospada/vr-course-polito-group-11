@@ -126,10 +126,7 @@ public class DragFurniture : Interactable
     private void OnGUI()
     {
         if (!dragging) return;
-        var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = 16, fontStyle = FontStyle.Bold };
-        style.normal.textColor = Color.white;
-        GUI.Label(new Rect(0, Screen.height - 60, Screen.width, 30),
-                  "Release the click to let go     [Mouse wheel / Q - R] Rotate", style);
+        DrawHint("Release the click to let go     [Mouse wheel / Q - R] Rotate");
     }
 
     private void OnDisable()

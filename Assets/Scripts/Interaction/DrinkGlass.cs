@@ -297,12 +297,10 @@ public class DrinkGlass : Interactable
     private void OnGUI()
     {
         if (!IsHeld) return;
-        var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = 16, fontStyle = FontStyle.Bold };
-        style.normal.textColor = Color.white;
         if (busy) return;
         string text = canPlace ? "[Left click / E] Put down here" : "Aim at the counter to put the glass down";
         if (HasDrink) text += "     [Right click / Q] Drink";
-        GUI.Label(new Rect(0, Screen.height - 60, Screen.width, 30), text, style);
+        DrawHint(text);
     }
 
     private IEnumerator DrinkRoutine()

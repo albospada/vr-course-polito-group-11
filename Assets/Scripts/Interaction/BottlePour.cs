@@ -366,13 +366,9 @@ public class BottlePour : Interactable
     private void OnGUI()
     {
         if (!IsHeld) return;
-        var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = 16, fontStyle = FontStyle.Bold };
-        style.normal.textColor = Color.white;
         string state = IsEmpty ? "  (empty)" : $"  ({remaining / capacityInGlasses:P0})";
-        if (noGlassHint)
-            GUI.Label(new Rect(0, Screen.height - 90, Screen.width, 30), "Aim at a glass to pour into it", style);
-        GUI.Label(new Rect(0, Screen.height - 60, Screen.width, 30),
-                  "[Right click / Q] Tilt / hold to pour     [Left click / E] " + (returnToShelf ? "Put back" : "Drop") + state, style);
+        DrawHint(noGlassHint ? "Aim at a glass to pour into it" : null,
+                 "[Right click / Q] Tilt / hold to pour     [Left click / E] " + (returnToShelf ? "Put back" : "Drop") + state);
     }
 
     private void OnDisable()

@@ -287,9 +287,7 @@ public class IceScoop : Interactable
         else if (aimedGlass != null) text = cubes == 0 ? "The scoop is empty: aim at the ice"
                                           : aimedGlass.CanTakeIce ? "[Right click / Q] Add ice" : "The glass is full of ice";
         else text = cubes == 0 ? "Aim at the ice to fill the scoop" : "Aim at a glass";
-        var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = 16, fontStyle = FontStyle.Bold };
-        style.normal.textColor = Color.white;
-        GUI.Label(new Rect(0, Screen.height - 60, Screen.width, 30), text + "     [Left click / E] Put back", style);
+        DrawHint(text + "     [Left click / E] Put back");
     }
 
     private void OnDisable()

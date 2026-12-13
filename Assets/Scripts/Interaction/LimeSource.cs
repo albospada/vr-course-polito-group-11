@@ -179,9 +179,7 @@ public class LimeSource : Interactable
         string text = aimedGlass == null ? "Aim at a glass"
                     : aimedGlass.HasLime ? "This glass already has a lime"
                     : "[Right click / Q] Put the lime on the rim";
-        var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerCenter, fontSize = 16, fontStyle = FontStyle.Bold };
-        style.normal.textColor = Color.white;
-        GUI.Label(new Rect(0, Screen.height - 60, Screen.width, 30), text + "     [Left click / E] Put back", style);
+        DrawHint(text + "     [Left click / E] Put back");
     }
 
     private void OnDisable()

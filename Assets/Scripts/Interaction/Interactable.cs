@@ -132,6 +132,32 @@ public abstract class Interactable : MonoBehaviour
         return b;
     }
 
+    /// <summary>
+    /// Suggerimento dei comandi in basso al centro, su una fascia scura. Si adatta alla
+    /// dimensione della Game view (a capo se serve) e resta sempre dentro lo schermo.
+    /// </summary>
+    protected static void DrawHint(params string[] lines)
+    {
+        string text = string.Join("\n", System.Array.FindAll(lines, l => !string.IsNullOrEmpty(l)));
+        if (text.Length == 0) return;
+        var style = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height / 32f), 11, 22),
+            fontStyle = FontStyle.Bold,
+            wordWrap = true
+        };
+        style.normal.textColor = Color.white;
+        float w = Mathf.Min(Screen.width - 20f, 900f);
+        float h = style.CalcHeight(new GUIContent(text), w - 16f) + 10f;
+        var rect = new Rect((Screen.width - w) * 0.5f, Screen.height - h - Mathf.Max(16f, Screen.height * 0.08f), w, h);
+        Color old = GUI.color;
+        GUI.color = new Color(0f, 0f, 0f, 0.55f);
+        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = old;
+        GUI.Label(new Rect(rect.x + 8f, rect.y + 5f, rect.width - 16f, rect.height - 10f), text, style);
+    }
+
     // I modelli importati (GLB/DAE) spesso non hanno collider: senza, il raycast non li vede.
     private void EnsureCollider()
     {
