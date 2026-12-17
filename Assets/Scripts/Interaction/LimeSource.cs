@@ -64,6 +64,7 @@ public class LimeSource : Interactable
         if (held == null) return;
         Holding = this;
         pickupFrame = Time.frameCount;
+        Announce("pickup");
         useAction.Enable();
         placeAction.Enable();
     }

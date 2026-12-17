@@ -114,6 +114,7 @@ public class DrinkGlass : Interactable
     {
         if (!CanTakeIce) { Destroy(cube.gameObject); return; }
         ice.Add(cube);
+        Announce(HasDrink ? "ice-in-drink" : "ice");   // ghiaccio nel drink o nel bicchiere vuoto
         iceYaw.Add(Random.Range(0f, 90f));
         wobble = 1f;
         UpdateLiquid();
@@ -128,6 +129,7 @@ public class DrinkGlass : Interactable
         if (HasLime) { Destroy(wedge.gameObject); return; }
         lime = wedge;
         wedge.SetParent(transform, true);
+        Announce("lime");
     }
 
     public override bool CanInteract => !busy && Holding == null;
@@ -207,6 +209,7 @@ public class DrinkGlass : Interactable
     {
         if (!CanInteract) return;
         PickUp();
+        Announce("pickup");
     }
 
     // ---------- Prendi / appoggia ----------
@@ -262,6 +265,7 @@ public class DrinkGlass : Interactable
         Holding = null;
         SetRestingOn(placeBody);
         UpdateLiquid();
+        Announce("place");
     }
 
     /// <summary>
@@ -306,6 +310,7 @@ public class DrinkGlass : Interactable
     private IEnumerator DrinkRoutine()
     {
         busy = true;
+        Announce("drink");
         float start = fill;
         for (float t = 0f; t < drinkTime; t += Time.deltaTime)
         {

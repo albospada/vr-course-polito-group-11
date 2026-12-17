@@ -59,6 +59,16 @@ public abstract class Interactable : MonoBehaviour
     /// <summary>Reazione specifica di ogni oggetto.</summary>
     public abstract void Interact();
 
+    /// <summary>
+    /// ANNOUNCE (A4): la reazione annuncia cosa è appena successo ("pickup", "place", "drink"...).
+    /// Chi deve rispondere (es. InteractionAudio) si iscrive all'evento: il codice
+    /// dell'interazione non sa niente di audio, l'audio non sa niente dell'interazione.
+    /// </summary>
+    public event System.Action<string> Reacted;
+
+    /// <summary>Da chiamare nelle sottoclassi nel momento esatto in cui avviene qualcosa.</summary>
+    protected void Announce(string what) => Reacted?.Invoke(what);
+
     protected virtual void Awake()
     {
         renderers = GetComponentsInChildren<Renderer>();

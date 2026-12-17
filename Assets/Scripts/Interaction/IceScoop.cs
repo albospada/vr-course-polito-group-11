@@ -160,6 +160,7 @@ public class IceScoop : Interactable
         if (cam == null) return;
         Holding = this;
         pickupFrame = Time.frameCount;
+        Announce("pickup");
 
         colliders = GetComponentsInChildren<Collider>();
         foreach (var c in colliders) c.enabled = false;
@@ -222,6 +223,7 @@ public class IceScoop : Interactable
         animRot = flat * Quaternion.Euler(25f, 0f, 0f) * Quaternion.Euler(modelRotation);
         animPos = top + Vector3.up * 0.03f * k - Flat(cam.forward) * 0.04f * k;
         yield return new WaitForSeconds(0.25f);
+        Announce("scoop");
         animPos = top - Vector3.up * 0.01f * k;
         yield return new WaitForSeconds(0.2f);
         SetCubes(capacity);
@@ -272,6 +274,7 @@ public class IceScoop : Interactable
             yield return null;
         }
         transform.SetPositionAndRotation(homePos, homeRot);
+        Announce("put-back");
         foreach (var c in colliders) if (c) c.enabled = true;
         for (int i = 0; i < parts.Length; i++) if (parts[i]) parts[i].gameObject.layer = layers[i];
         busy = false;

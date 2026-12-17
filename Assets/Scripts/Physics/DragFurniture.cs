@@ -63,6 +63,7 @@ public class DragFurniture : Interactable
         dragging = true;
         Holding = this;
         body.WakeUp();
+        Announce("grab");
     }
 
     private static bool HoldPressed()
@@ -119,6 +120,7 @@ public class DragFurniture : Interactable
     {
         dragging = false;
         if (Holding == this) Holding = null;
+        Announce("release");
         // Lasciato: si ferma quasi subito invece di scivolare via.
         body.linearVelocity = new Vector3(body.linearVelocity.x * 0.2f, body.linearVelocity.y, body.linearVelocity.z * 0.2f);
     }

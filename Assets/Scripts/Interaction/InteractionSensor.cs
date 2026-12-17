@@ -90,9 +90,14 @@ public class InteractionSensor : MonoBehaviour
         {
             alignment = TextAnchor.UpperCenter,
             fontSize = 18,
-            fontStyle = FontStyle.Bold
+            fontStyle = FontStyle.Bold,
+            wordWrap = true
         };
         style.normal.textColor = Color.white;
-        GUI.Label(new Rect(cx - 200, cy + 18, 400, 30), "[Left click / E]  " + current.Prompt, style);
+        // Larghezza e altezza calcolate sul testo: i prompt lunghi vanno a capo invece di essere tagliati.
+        string text = "[Left click / E]  " + current.Prompt;
+        float w = Mathf.Min(Screen.width - 20f, 900f);
+        float h = style.CalcHeight(new GUIContent(text), w);
+        GUI.Label(new Rect(cx - w / 2, cy + 18, w, h), text, style);
     }
 }

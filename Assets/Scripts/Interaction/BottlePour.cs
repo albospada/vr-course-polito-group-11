@@ -118,6 +118,7 @@ public class BottlePour : Interactable
 
         Holding = this;
         pickupFrame = Time.frameCount;
+        Announce("pickup");
 
         if (body != null && !body.isKinematic) { body.linearVelocity = Vector3.zero; body.angularVelocity = Vector3.zero; body.isKinematic = true; }
 
@@ -186,6 +187,7 @@ public class BottlePour : Interactable
 
         // Versa solo se è quasi del tutto inclinata e c'è ancora liquido.
         bool flowing = tilting && tilt > pourTilt * 0.7f && !IsEmpty;
+        if (flowing != stream.enabled) Announce(flowing ? "pour-start" : "pour-stop");
         stream.enabled = flowing;
         if (!flowing) streamGrow = 0f;
         if (flowing)
@@ -212,6 +214,7 @@ public class BottlePour : Interactable
 
     private void Release()
     {
+        if (stream.enabled) Announce("pour-stop");
         stream.enabled = false;
         if (pourSound) pourSound.Stop();
         tiltAction.Disable();
@@ -237,6 +240,7 @@ public class BottlePour : Interactable
             yield return null;
         }
         transform.SetPositionAndRotation(homePos, homeRot);
+        Announce("back-on-shelf");
         RestoreCollidersAndLayers(false);
         returning = false;
     }
